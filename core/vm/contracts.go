@@ -274,6 +274,16 @@ func (evm *EVM) RunPrecompiledContract(
 func runPrecompiledContract(evm *EVM, p PrecompiledContract, caller common.Address, input []byte, suppliedGas uint64,
 	value *uint256.Int, readOnly bool, logger *tracing.Hooks) (ret []byte, remainingGas uint64, err error) {
 	addrCopy := p.Address()
+	// The application's charge for the input itself, before anything is
+	// copied or decoded (PrecompileInputCharge).
+	if c, ok := evm.StateDB.(PrecompileInputCharge); ok {
+		if extra := c.PrecompileInputGas(addrCopy, len(input)); extra > 0 {
+			if suppliedGas < extra {
+				return nil, 0, ErrOutOfGas
+			}
+			suppliedGas -= extra
+		}
+	}
 	inputCopy := make([]byte, len(input))
 	copy(inputCopy, input)
 

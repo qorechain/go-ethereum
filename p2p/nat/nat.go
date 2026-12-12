@@ -59,16 +59,18 @@ type Interface interface {
 //	"upnp"               uses the Universal Plug and Play protocol
 //	"pmp"                uses NAT-PMP with an auto-detected gateway address
 //	"pmp:192.168.0.1"    uses NAT-PMP with the given gateway address
-//	"stun"       uses stun protocol with default stun server
-//	"stun:192.168.0.1:1234"   uses stun protocol with stun server address 192.168.0.1:1234
+//
+// QoreChain: the "stun" mechanism is removed. The node never runs devp2p, so
+// nothing here is used, and dropping it takes github.com/pion/stun/v2 (no
+// fixed v2 release for GHSA-34rh-wp3j-6cxc) and the pion DTLS stack out of
+// the build. A "stun" spec is refused as an unknown mechanism.
 func Parse(spec string) (Interface, error) {
 	var (
 		before, after, found = strings.Cut(spec, ":")
 		mech                 = strings.ToLower(before)
 		ip                   net.IP
 	)
-	// stun is not a valid ip
-	if found && mech != "stun" {
+	if found {
 		ip = net.ParseIP(after)
 		if ip == nil {
 			return nil, errors.New("invalid IP address")
@@ -88,8 +90,6 @@ func Parse(spec string) (Interface, error) {
 		return UPnP(), nil
 	case "pmp", "natpmp", "nat-pmp":
 		return PMP(ip), nil
-	case "stun":
-		return newSTUN(after)
 	default:
 		return nil, fmt.Errorf("unknown mechanism %q", before)
 	}

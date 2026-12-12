@@ -18,11 +18,8 @@ package nat
 
 import (
 	"net"
-	"strings"
 	"testing"
 	"time"
-
-	"github.com/stretchr/testify/assert"
 )
 
 // This test checks that autodisc doesn't hang and returns
@@ -65,22 +62,11 @@ func TestAutoDiscRace(t *testing.T) {
 	}
 }
 
-// stun should work well
-func TestParseStun(t *testing.T) {
-	testcases := []struct {
-		natStr string
-		want   *stun
-	}{
-		{"stun", &stun{serverList: strings.Split(stunDefaultServers, "\n")}},
-		{"stun:1.2.3.4:1234", &stun{serverList: []string{"1.2.3.4:1234"}}},
-	}
-
-	for _, tc := range testcases {
-		nat, err := Parse(tc.natStr)
-		if err != nil {
-			t.Errorf("should no err, but get %v", err)
+// QoreChain: the stun mechanism is removed; a stun spec is refused.
+func TestParseStunRefused(t *testing.T) {
+	for _, spec := range []string{"stun", "stun:1.2.3.4:1234"} {
+		if nat, err := Parse(spec); err == nil || nat != nil {
+			t.Errorf("Parse(%q) = %v, %v; want an error", spec, nat, err)
 		}
-		stun := nat.(*stun)
-		assert.Equal(t, stun.serverList, tc.want.serverList)
 	}
 }
